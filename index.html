@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>APEX STRIKE // 3D Tactical FPS</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Screen Effects -->
+  <div id="damage-vignette"></div>
+  <div id="dash-vignette"></div>
+  <div id="damage-indicators"></div>
+
+  <!-- Sniper Scope Overlay -->
+  <div id="scope-overlay" class="hidden">
+    <div class="scope-ring">
+      <div class="scope-cross-h"></div>
+      <div class="scope-cross-v"></div>
+      <div class="scope-dot"></div>
+      <div class="scope-ticks"></div>
+    </div>
+  </div>
+
+  <!-- In-Game HUD -->
+  <div id="hud" class="hidden">
+    <!-- Top Bar: Wave / Mode / Score / Timer -->
+    <div class="hud-top">
+      <div class="hud-panel hud-mode-box">
+        <div class="hud-label" id="hud-mode-label">WAVE SURVIVAL</div>
+        <div class="hud-value" id="hud-wave-value">WAVE 1</div>
+      </div>
+
+      <div class="hud-panel hud-center-box">
+        <div class="hud-stat">
+          <span class="hud-label">ENEMIES</span>
+          <span class="hud-value accent" id="hud-enemies">0</span>
+        </div>
+        <div class="hud-divider"></div>
+        <div class="hud-stat">
+          <span class="hud-label">SCORE</span>
+          <span class="hud-value" id="hud-score">0</span>
+        </div>
+        <div class="hud-divider"></div>
+        <div class="hud-stat">
+          <span class="hud-label">STREAK</span>
+          <span class="hud-value gold" id="hud-streak">0</span>
+        </div>
+      </div>
+
+      <!-- Minimap -->
+      <div class="hud-minimap-wrap">
+        <canvas id="minimap-canvas" width="148" height="148"></canvas>
+        <div class="minimap-tag">RADAR</div>
+      </div>
+    </div>
+
+    <!-- Kill Feed -->
+    <div id="kill-feed"></div>
+
+    <!-- Center Announcement Banner -->
+    <div id="banner-announce" class="hidden">
+      <div class="banner-sub" id="banner-sub">INCOMING</div>
+      <div class="banner-main" id="banner-main">WAVE 1</div>
+    </div>
+
+    <!-- Dynamic Crosshair -->
+    <div id="crosshair">
+      <div class="ch-line ch-top"></div>
+      <div class="ch-line ch-bottom"></div>
+      <div class="ch-line ch-left"></div>
+      <div class="ch-line ch-right"></div>
+      <div class="ch-dot"></div>
+    </div>
+
+    <!-- Hitmarker -->
+    <div id="hitmarker">
+      <span class="hm-seg hm-tl"></span>
+      <span class="hm-seg hm-tr"></span>
+      <span class="hm-seg hm-bl"></span>
+      <span class="hm-seg hm-br"></span>
+    </div>
+
+    <!-- Floating Damage Numbers Container -->
+    <div id="damage-numbers"></div>
+
+    <!-- Reload Bar -->
+    <div id="reload-bar-wrap" class="hidden">
+      <div class="reload-text">RELOADING...</div>
+      <div class="reload-track"><div id="reload-fill"></div></div>
+    </div>
+
+    <!-- Interaction / Range Prompt -->
+    <div id="prompt-hint" class="hidden"></div>
+
+    <!-- Bottom HUD: Health/Armor & Weapon/Ammo -->
+    <div class="hud-bottom">
+      <!-- Left: Vitals & Abilities -->
+      <div class="hud-panel hud-vitals">
+        <div class="vital-row">
+          <span class="vital-tag hp">HP</span>
+          <div class="vital-bar-bg">
+            <div class="vital-bar-fill hp" id="hp-bar"></div>
+          </div>
+          <span class="vital-num" id="hp-num">100</span>
+        </div>
+        <div class="vital-row">
+          <span class="vital-tag armor">SHD</span>
+          <div class="vital-bar-bg">
+            <div class="vital-bar-fill armor" id="armor-bar"></div>
+          </div>
+          <span class="vital-num" id="armor-num">50</span>
+        </div>
+        <div class="ability-row">
+          <div class="ability-chip" id="chip-dash">
+            <span class="key-badge">C</span>
+            <span>SLIDE</span>
+            <div class="cd-bar"><div id="dash-cd-fill"></div></div>
+          </div>
+          <div class="ability-chip" id="chip-grenade">
+            <span class="key-badge">G</span>
+            <span>FRAG</span>
+            <span class="ability-count" id="grenade-count">2</span>
+          </div>
+          <div class="ability-chip" id="chip-focus">
+            <span class="key-badge">Q</span>
+            <span>FOCUS</span>
+            <div class="cd-bar"><div id="focus-cd-fill"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center-Bottom: Weapon Slots -->
+      <div class="weapon-slots" id="weapon-slots"></div>
+
+      <!-- Right: Ammo & Weapon Name -->
+      <div class="hud-panel hud-ammo">
+        <div class="weapon-title-row">
+          <span class="weapon-code" id="weapon-code">AR-01</span>
+          <span class="weapon-name" id="weapon-name">VX-47 돌격소총</span>
+        </div>
+        <div class="ammo-readout">
+          <span class="ammo-mag" id="ammo-mag">30</span>
+          <span class="ammo-sep">/</span>
+          <span class="ammo-reserve" id="ammo-reserve">180</span>
+        </div>
+        <div class="fire-mode-row">
+          <span id="fire-mode-badge">AUTO</span>
+          <span class="controls-mini">[R] 장전 · [우클릭] 정조준 · [ESC] 일시정지</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Menu Overlay -->
+  <div id="menu-overlay" class="overlay">
+    <div class="menu-shell">
+      <div class="menu-header">
+        <div class="brand-badge">TACTICAL 3D FPS ENGINE</div>
+        <h1 class="game-title">APEX <span>STRIKE</span></h1>
+        <p class="game-subtitle">웹 기반 풀 3D 전술 슈팅 게임 · 5종 화기 · 실시간 AI 전투</p>
+      </div>
+
+      <div class="menu-grid">
+        <div class="menu-card">
+          <h2>전투 모드 선택</h2>
+          <div class="mode-list">
+            <button class="mode-btn active" data-mode="survival">
+              <div class="mode-title">웨이브 서바이벌 (CYBER ARENA)</div>
+              <div class="mode-desc">몰려오는 적 AI 스쿼드를 격파하고 최고 웨이브와 점수를 경신하세요.</div>
+            </button>
+            <button class="mode-btn" data-mode="timeattack">
+              <div class="mode-title">타임 어택 (20 KILLS TRIAL)</div>
+              <div class="mode-desc">정예 전술 봇 20기를 최단 시간 안에 처치하여 S랭크에 도전하세요.</div>
+            </button>
+            <button class="mode-btn" data-mode="range">
+              <div class="mode-title">전술 사격장 (FIRING RANGE)</div>
+              <div class="mode-desc">거리별 표적과 이동 타겟으로 모든 총기의 반동과 데미지를 테스트하세요.</div>
+            </button>
+          </div>
+
+          <h2 class="mt-20">난이도</h2>
+          <div class="diff-row">
+            <button class="diff-btn" data-diff="easy">쉬움</button>
+            <button class="diff-btn active" data-diff="normal">보통</button>
+            <button class="diff-btn" data-diff="hard">어려움</button>
+            <button class="diff-btn" data-diff="nightmare">악몽</button>
+          </div>
+
+          <div class="highscore-bar">
+            <span>최고 기록 (SURVIVAL): <strong id="best-survival">0</strong></span>
+            <span>최단 타임어택: <strong id="best-timeattack">--</strong></span>
+          </div>
+        </div>
+
+        <div class="menu-card">
+          <h2>조작법 & 무기고</h2>
+          <div class="controls-grid">
+            <div><kbd>W A S D</kbd> 이동</div>
+            <div><kbd>Shift</kbd> 전력 질주</div>
+            <div><kbd>Space</kbd> 점프</div>
+            <div><kbd>C</kbd> 전술 슬라이드</div>
+            <div><kbd>좌클릭</kbd> 사격</div>
+            <div><kbd>우클릭</kbd> 정조준 (ADS)</div>
+            <div><kbd>R</kbd> 재장전</div>
+            <div><kbd>1 ~ 5</kbd> 무기 교체</div>
+            <div><kbd>G</kbd> 수류탄 투척</div>
+            <div><kbd>Q</kbd> 슬로우 포커스</div>
+            <div><kbd>V</kbd> 무기 살펴보기</div>
+            <div><kbd>ESC</kbd> 일시정지 / 설정</div>
+          </div>
+
+          <div class="arsenal-preview">
+            <div class="arsenal-item"><span>1</span> VX-47 돌격소총 (밸런스 연사)</div>
+            <div class="arsenal-item"><span>2</span> SG-12 전술 산탄총 (근거리 8펠릿 폭딜)</div>
+            <div class="arsenal-item"><span>3</span> SR-90 레일 스나이퍼 (관통 고배율 스코프)</div>
+            <div class="arsenal-item"><span>4</span> MK-7 중형 권총 (고정밀 속사)</div>
+            <div class="arsenal-item"><span>5</span> XP-9 플라즈마 SMG (초고속 연사·기동성)</div>
+          </div>
+
+          <div class="menu-actions">
+            <button id="btn-start" class="btn-primary">전투 시작 (DEPLOY)</button>
+            <button id="btn-open-settings" class="btn-secondary">환경 설정</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Overlay -->
+  <div id="pause-overlay" class="overlay hidden">
+    <div class="modal-card">
+      <h2>PAUSED // 일시정지</h2>
+      <p class="modal-sub">마우스를 다시 잠그고 전투로 복귀하거나 설정을 조정하세요.</p>
+      <div class="modal-actions">
+        <button id="btn-resume" class="btn-primary">전투 재개 (RESUME)</button>
+        <button id="btn-pause-settings" class="btn-secondary">환경 설정</button>
+        <button id="btn-restart" class="btn-secondary">다시 시작</button>
+        <button id="btn-quit" class="btn-danger">메인 메뉴</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Overlay -->
+  <div id="settings-overlay" class="overlay hidden">
+    <div class="modal-card">
+      <h2>SETTINGS // 환경 설정</h2>
+      <div class="setting-row">
+        <label>마우스 감도 <span id="val-sens">1.0</span></label>
+        <input type="range" id="opt-sens" min="0.2" max="3.0" step="0.05" value="1.0" />
+      </div>
+      <div class="setting-row">
+        <label>시야각 (FOV) <span id="val-fov">78°</span></label>
+        <input type="range" id="opt-fov" min="65" max="105" step="1" value="78" />
+      </div>
+      <div class="setting-row">
+        <label>효과음 볼륨 <span id="val-vol">70%</span></label>
+        <input type="range" id="opt-vol" min="0" max="1" step="0.05" value="0.7" />
+      </div>
+      <div class="setting-row">
+        <label>조준점 색상</label>
+        <div class="color-picks">
+          <button class="color-pick active" data-color="#38bdf8" style="background:#38bdf8"></button>
+          <button class="color-pick" data-color="#4ade80" style="background:#4ade80"></button>
+          <button class="color-pick" data-color="#facc15" style="background:#facc15"></button>
+          <button class="color-pick" data-color="#f43f5e" style="background:#f43f5e"></button>
+          <button class="color-pick" data-color="#ffffff" style="background:#ffffff"></button>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-close-settings" class="btn-primary">저장 및 닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over / Victory Overlay -->
+  <div id="result-overlay" class="overlay hidden">
+    <div class="modal-card result-card">
+      <div class="result-badge" id="result-badge">MISSION COMPLETE</div>
+      <h2 id="result-title">전투 종료</h2>
+      <div class="result-stats">
+        <div class="r-stat"><span>최종 점수</span><strong id="res-score">0</strong></div>
+        <div class="r-stat"><span>도달 웨이브 / 시간</span><strong id="res-wave">1</strong></div>
+        <div class="r-stat"><span>처치 수</span><strong id="res-kills">0</strong></div>
+        <div class="r-stat"><span>헤드샷</span><strong id="res-headshots">0</strong></div>
+        <div class="r-stat"><span>명중률</span><strong id="res-accuracy">0%</strong></div>
+        <div class="r-stat"><span>가한 총 피해</span><strong id="res-damage">0</strong></div>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-result-retry" class="btn-primary">다시 도전</button>
+        <button id="btn-result-menu" class="btn-secondary">메인 메뉴</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Classic defer scripts so index.html works seamlessly even over file:// -->
+  <script defer src="js/math.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/textures.js"></script>
+  <script defer src="js/renderer.js"></script>
+  <script defer src="js/weapons.js"></script>
+  <script defer src="js/levels.js"></script>
+  <script defer src="js/entities.js"></script>
+  <script defer src="js/game.js"></script>
+</body>
+</html>
